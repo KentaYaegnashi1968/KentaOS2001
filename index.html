@@ -1,0 +1,771 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KentaOS 2001 (v0.8)</title>
+    <style>
+        /* --- Core Retro 2001 UI Styles --- */
+        * {
+            box-sizing: border-box;
+            font-family: "Tahoma", "Segoe UI", sans-serif;
+            font-size: 12px;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #008080; /* Classic Teal */
+        }
+
+        /* Desktop Environment */
+        #desktop {
+            width: 100%;
+            height: calc(100% - 40px);
+            position: relative;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, 80px);
+            grid-template-rows: repeat(auto-fill, 80px);
+            grid-gap: 20px;
+            grid-auto-flow: column;
+        }
+
+        /* Icons */
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            color: white;
+            text-shadow: 1px 1px 1px black;
+        }
+        .desktop-icon .icon-img {
+            width: 32px;
+            height: 32px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+        }
+        .desktop-icon:hover .icon-img {
+            background: rgba(255,255,255,0.4);
+        }
+
+        /* Windows Frame (Classic 3D Border) */
+        .window {
+            position: absolute;
+            background: #d4d0c8;
+            border: 2px solid;
+            border-color: #fff #404040 #404040 #fff;
+            box-shadow: 1px 1px 0 0 #000;
+            padding: 2px;
+            display: none;
+            flex-direction: column;
+            min-width: 250px;
+            min-height: 150px;
+            z-index: 10;
+        }
+
+        .window-header {
+            background: linear-gradient(90deg, #000080, #1084d0);
+            color: white;
+            padding: 3px 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            cursor: move;
+        }
+
+        .window-title {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .window-controls button {
+            background: #d4d0c8;
+            border: 1px solid;
+            border-color: #fff #404040 #404040 #fff;
+            font-weight: bold;
+            padding: 0px 4px;
+            cursor: pointer;
+            margin-left: 2px;
+        }
+        .window-controls button:active {
+            border-color: #404040 #fff #fff #404040;
+        }
+
+        .window-body {
+            background: white;
+            border: 2px solid;
+            border-color: #404040 #fff #fff #404040;
+            margin-top: 2px;
+            flex-grow: 1;
+            overflow: auto;
+            position: relative;
+            color: black;
+        }
+
+        /* Taskbar */
+        #taskbar {
+            height: 40px;
+            background: #d4d0c8;
+            border-top: 2px solid #fff;
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 5px;
+            z-index: 9999;
+        }
+
+        #start-button {
+            background: linear-gradient(135deg, #388e3c, #2e7d32);
+            color: white;
+            border: 2px solid;
+            border-color: #fff #1b5e20 #1b5e20 #fff;
+            font-weight: bold;
+            font-style: italic;
+            padding: 4px 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border-radius: 3px;
+        }
+        #start-button:active {
+            border-color: #1b5e20 #fff #fff #1b5e20;
+        }
+
+        #running-apps {
+            display: flex;
+            gap: 5px;
+            flex-grow: 1;
+            margin-left: 10px;
+        }
+        .taskbar-tab {
+            background: #d4d0c8;
+            border: 2px solid;
+            border-color: #fff #404040 #404040 #fff;
+            padding: 4px 10px;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .taskbar-tab.active {
+            background: #e4e0d8;
+            border-color: #404040 #fff #fff #404040;
+            font-weight: bold;
+        }
+
+        #system-tray {
+            background: #d4d0c8;
+            border: 2px solid;
+            border-color: #404040 #fff #fff #404040;
+            padding: 4px 10px;
+            font-weight: bold;
+        }
+
+        /* Start Menu */
+        #start-menu {
+            position: absolute;
+            bottom: 40px;
+            left: 0;
+            width: 220px;
+            background: #d4d0c8;
+            border: 2px solid;
+            border-color: #fff #404040 #404040 #fff;
+            display: none;
+            z-index: 10000;
+        }
+        .start-menu-sidebar {
+            width: 30px;
+            background: linear-gradient(180deg, #000080, #1084d0);
+            color: white;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            padding: 10px;
+            font-weight: bold;
+            font-size: 14px;
+            text-align: center;
+        }
+        .start-menu-container {
+            display: flex;
+        }
+        .start-menu-items {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .start-item {
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .start-item:hover {
+            background: #000080;
+            color: white;
+        }
+
+        /* --- Individual Application Styles --- */
+        /* 1. Notepad */
+        .notepad-textarea {
+            width: 100%;
+            height: 100%;
+            border: none;
+            resize: none;
+            outline: none;
+            padding: 5px;
+            font-family: monospace;
+        }
+        /* 2. Calculator */
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            padding: 10px;
+        }
+        .calc-screen {
+            grid-column: span 4;
+            height: 30px;
+            text-align: right;
+            padding: 5px;
+            font-size: 16px;
+            border: 2px solid #404040;
+            background: #fff;
+        }
+        .calc-btn {
+            padding: 10px;
+            background: #d4d0c8;
+            border: 2px solid;
+            border-color: #fff #404040 #404040 #fff;
+            cursor: pointer;
+            text-align: center;
+        }
+        /* 3. Paint */
+        .paint-toolbar {
+            background: #d4d0c8;
+            padding: 5px;
+            display: flex;
+            gap: 5px;
+            border-bottom: 2px solid #404040;
+        }
+        /* 4. Browser */
+        .browser-bar {
+            display: flex;
+            padding: 5px;
+            background: #d4d0c8;
+            gap: 5px;
+        }
+        .browser-input {
+            flex-grow: 1;
+            padding: 2px;
+        }
+        .browser-content {
+            padding: 15px;
+            height: calc(100% - 35px);
+        }
+        /* 5. Terminal */
+        .term-output {
+            background: black;
+            color: #00ff00;
+            font-family: monospace;
+            padding: 10px;
+            height: calc(100% - 25px);
+            overflow-y: auto;
+        }
+        .term-input-line {
+            background: black;
+            display: flex;
+            color: #00ff00;
+            font-family: monospace;
+            padding: 2px 10px;
+        }
+        .term-input {
+            background: transparent;
+            border: none;
+            color: #00ff00;
+            font-family: monospace;
+            outline: none;
+            flex-grow: 1;
+        }
+        /* 7. Game (TicTacToe) */
+        .ttt-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            padding: 10px;
+            background: #404040;
+            width: 180px;
+            margin: 10px auto;
+        }
+        .ttt-cell {
+            width: 50px;
+            height: 50px;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        /* 8. Calendar */
+        .cal-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+        .cal-table th { background: #000080; color: white; }
+        .cal-table td { padding: 5px; border: 1px solid #d4d0c8; }
+        .cal-table .today { background: #ff0; font-weight: bold; }
+        /* 9. Explorer */
+        .exp-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            cursor: pointer;
+        }
+        .exp-item:hover { background: #eee; }
+    </style>
+</head>
+<body>
+
+    <div id="desktop">
+        </div>
+
+    <div id="start-menu">
+        <div class="start-menu-container">
+            <div class="start-menu-sidebar">KentaOS 2001</div>
+            <div class="start-menu-items" id="start-menu-list">
+                </div>
+        </div>
+    </div>
+
+    <div id="taskbar">
+        <button id="start-button">🛸 Kenta Start</button>
+        <div id="running-apps"></div>
+        <div id="system-tray"><span id="tray-clock">00:00 AM</span></div>
+    </div>
+
+    <div id="win-notepad" class="window" style="width: 400px; height: 300px; top: 50px; left: 50px;">
+        <div class="window-header"><span class="window-title">📝 Notepad</span><div class="window-controls"><button onclick="closeWindow('notepad')">X</button></div></div>
+        <div class="window-body"><textarea class="notepad-textarea" placeholder="Type text here..."></textarea></div>
+    </div>
+
+    <div id="win-calc" class="window" style="width: 240px; height: 280px; top: 80px; left: 100px;">
+        <div class="window-header"><span class="window-title">🧮 Calculator</span><div class="window-controls"><button onclick="closeWindow('calc')">X</button></div></div>
+        <div class="window-body">
+            <div class="calc-screen" id="calc-screen">0</div>
+            <div class="calc-grid">
+                <div class="calc-btn" onclick="pressCalc('7')">7</div><div class="calc-btn" onclick="pressCalc('8')">8</div><div class="calc-btn" onclick="pressCalc('9')">9</div><div class="calc-btn" onclick="pressCalc('/')">/</div>
+                <div class="calc-btn" onclick="pressCalc('4')">4</div><div class="calc-btn" onclick="pressCalc('5')">5</div><div class="calc-btn" onclick="pressCalc('6')">6</div><div class="calc-btn" onclick="pressCalc('*')">*</div>
+                <div class="calc-btn" onclick="pressCalc('1')">1</div><div class="calc-btn" onclick="pressCalc('2')">2</div><div class="calc-btn" onclick="pressCalc('3')">3</div><div class="calc-btn" onclick="pressCalc('-')">-</div>
+                <div class="calc-btn" onclick="pressCalc('C')">C</div><div class="calc-btn" onclick="pressCalc('0')">0</div><div class="calc-btn" onclick="pressCalc('=')">=</div><div class="calc-btn" onclick="pressCalc('+')">+</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="win-paint" class="window" style="width: 450px; height: 350px; top: 40px; left: 150px;">
+        <div class="window-header"><span class="window-title">🎨 Kenta Paint</span><div class="window-controls"><button onclick="closeWindow('paint')">X</button></div></div>
+        <div class="window-body" style="background:#808080;">
+            <div class="paint-toolbar">
+                <input type="color" id="paint-color" value="#000000">
+                <button onclick="clearPaint()">Clear canvas</button>
+            </div>
+            <canvas id="paintCanvas" width="440" height="270" style="background:white; display:block; margin:auto; cursor:crosshair;"></canvas>
+        </div>
+    </div>
+
+    <div id="win-browser" class="window" style="width: 500px; height: 350px; top: 120px; left: 120px;">
+        <div class="window-header"><span class="window-title">🌐 KentaExplorer 5.0</span><div class="window-controls"><button onclick="closeWindow('browser')">X</button></div></div>
+        <div class="window-body">
+            <div class="browser-bar">
+                <input type="text" class="browser-input" id="br-url" value="http://www.kenta-search.net">
+                <button onclick="navigateBrowser()">Go</button>
+            </div>
+            <div class="browser-content" id="browser-viewport">
+                <h2>Welcome to KentaSearch (2001)</h2>
+                <p>The world's fastest hypothetical indexing portal.</p>
+                <hr>
+                <button onclick="alert('Searching...')">Search the Web</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="win-terminal" class="window" style="width: 460px; height: 300px; top: 160px; left: 80px;">
+        <div class="window-header"><span class="window-title">💻 Command Prompt</span><div class="window-controls"><button onclick="closeWindow('terminal')">X</button></div></div>
+        <div class="window-body" style="background:black;" onclick="document.getElementById('term-input-field').focus()">
+            <div class="term-output" id="term-out">KentaOS 2001 [Version 0.8]<br>Type 'help' for available commands.<br><br></div>
+            <div class="term-input-line"><span>C:\&gt;</span><input type="text" class="term-input" id="term-input-field"></div>
+        </div>
+    </div>
+
+    <div id="win-clock" class="window" style="width: 260px; height: 180px; top: 200px; left: 200px;">
+        <div class="window-header"><span class="window-title">⏱️ Time Tracker</span><div class="window-controls"><button onclick="closeWindow('clock')">X</button></div></div>
+        <div class="window-body" style="padding: 15px; text-align: center;">
+            <h2 id="clock-big-time" style="margin:5px 0;">00:00:00</h2>
+            <div style="border: 1px solid #404040; padding: 5px; margin-top:10px; background:#eee;">
+                <div>Stopwatch: <span id="stopwatch-display">0.00s</span></div>
+                <button onclick="toggleStopwatch()" id="sw-btn" style="margin-top:5px;">Start</button>
+                <button onclick="resetStopwatch()">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="win-game" class="window" style="width: 250px; height: 260px; top: 90px; left: 280px;">
+        <div class="window-header"><span class="window-title">🕹️ Tic-Tac-Toe 2001</span><div class="window-controls"><button onclick="closeWindow('game')">X</button></div></div>
+        <div class="window-body" style="text-align:center;">
+            <div class="ttt-grid">
+                <div class="ttt-cell" onclick="playTTT(0)"></div><div class="ttt-cell" onclick="playTTT(1)"></div><div class="ttt-cell" onclick="playTTT(2)"></div>
+                <div class="ttt-cell" onclick="playTTT(3)"></div><div class="ttt-cell" onclick="playTTT(4)"></div><div class="ttt-cell" onclick="playTTT(5)"></div>
+                <div class="ttt-cell" onclick="playTTT(6)"></div><div class="ttt-cell" onclick="playTTT(7)"></div><div class="ttt-cell" onclick="playTTT(8)"></div>
+            </div>
+            <button onclick="resetTTT()">Reset Game</button>
+        </div>
+    </div>
+
+    <div id="win-calendar" class="window" style="width: 320px; height: 240px; top: 150px; left: 300px;">
+        <div class="window-header"><span class="window-title">📅 Calendar Matrix</span><div class="window-controls"><button onclick="closeWindow('calendar')">X</button></div></div>
+        <div class="window-body" id="calendar-container">
+            </div>
+    </div>
+
+    <div id="win-explorer" class="window" style="width: 380px; height: 270px; top: 220px; left: 140px;">
+        <div class="window-header"><span class="window-title">🗂️ File Explorer</span><div class="window-controls"><button onclick="closeWindow('explorer')">X</button></div></div>
+        <div class="window-body">
+            <div style="background:#eee; padding:5px; border-bottom:1px solid #404040;">Address: C:\Root\Documents</div>
+            <div class="exp-item" onclick="openWindow('notepad')">📄 Readme.txt (Double click / click to read)</div>
+            <div class="exp-item" onclick="openWindow('paint')">🖼️ Canvas_Draft.bmp</div>
+            <div class="exp-item" onclick="openWindow('game')">⚡ TicTacToe_Game.exe</div>
+        </div>
+    </div>
+
+    <div id="win-settings" class="window" style="width: 340px; height: 260px; top: 60px; left: 340px;">
+        <div class="window-header"><span class="window-title">⚙️ Control Panel</span><div class="window-controls"><button onclick="closeWindow('settings')">X</button></div></div>
+        <div class="window-body" style="padding:15px;">
+            <h3>System Properties</h3>
+            <p><strong>OS:</strong> KentaOS v0.8 Core Edition</p>
+            <p><strong>Released:</strong> Era 2001 architecture</p>
+            <hr>
+            <h4>Desktop Background</h4>
+            <button onclick="document.body.style.backgroundColor='#008080'">Teal Classic</button>
+            <button onclick="document.body.style.backgroundColor='#316ac5'">Win XP Indigo</button>
+            <button onclick="document.body.style.backgroundColor='#4a646a'">Vintage Slate</button>
+        </div>
+    </div>
+
+    <script>
+        // --- System Data Architecture ---
+        const appsConfig = [
+            { id: 'notepad', title: 'Notepad', icon: '📝' },
+            { id: 'calc', title: 'Calculator', icon: '🧮' },
+            { id: 'paint', title: 'Kenta Paint', icon: '🎨' },
+            { id: 'browser', title: 'KentaExplorer', icon: '🌐' },
+            { id: 'terminal', title: 'Command Prompt', icon: '💻' },
+            { id: 'clock', title: 'Time Tracker', icon: '⏱️' },
+            { id: 'game', title: 'Tic-Tac-Toe', icon: '🕹️' },
+            { id: 'calendar', title: 'Calendar Matrix', icon: '📅' },
+            { id: 'explorer', title: 'File Explorer', icon: '🗂️' },
+            { id: 'settings', title: 'Control Panel', icon: '⚙️' }
+        ];
+
+        let activeZIndex = 10;
+
+        // --- System Initialization ---
+        window.onload = function() {
+            renderDesktopIcons();
+            renderStartMenu();
+            initClock();
+            setupDragging();
+            setupTerminal();
+            setupPaint();
+            setupCalendar();
+            
+            // Start Menu Toggle logic
+            document.getElementById('start-button').addEventListener('click', function(e) {
+                e.stopPropagation();
+                const menu = document.getElementById('start-menu');
+                menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+            });
+            document.addEventListener('click', function() {
+                document.getElementById('start-menu').style.display = 'none';
+            });
+        };
+
+        // Render Icons out to Grid
+        function renderDesktopIcons() {
+            const container = document.getElementById('desktop');
+            appsConfig.forEach(app => {
+                const iconDiv = document.createElement('div');
+                iconDiv.className = 'desktop-icon';
+                iconDiv.onclick = () => openWindow(app.id);
+                iconDiv.innerHTML = `<div class="icon-img">${app.icon}</div><div>${app.title}</div>`;
+                container.appendChild(iconDiv);
+            });
+        }
+
+        // Render Start Menu entries
+        function renderStartMenu() {
+            const container = document.getElementById('start-menu-list');
+            appsConfig.forEach(app => {
+                const item = document.createElement('div');
+                item.className = 'start-item';
+                item.onclick = () => openWindow(app.id);
+                item.innerHTML = `<span>${app.icon}</span> <span>${app.title}</span>`;
+                container.appendChild(item);
+            });
+        }
+
+        // --- Window Management ---
+        function openWindow(id) {
+            const win = document.getElementById('win-' + id);
+            if (!win) return;
+            
+            win.style.display = 'flex';
+            bringToFront(win);
+            
+            // Build taskbar dynamic process link if it doesn't exist
+            if (!document.getElementById('tab-' + id)) {
+                const tabsContainer = document.getElementById('running-apps');
+                const tab = document.createElement('div');
+                tab.className = 'taskbar-tab active';
+                tab.id = 'tab-' + id;
+                tab.innerText = appsConfig.find(a => a.id === id).title;
+                tab.onclick = () => bringToFront(win);
+                
+                // Clear active status elements across tabs
+                document.querySelectorAll('.taskbar-tab').forEach(t => t.classList.remove('active'));
+                tabsContainer.appendChild(tab);
+            }
+        }
+
+        function closeWindow(id) {
+            const win = document.getElementById('win-' + id);
+            if (win) win.style.display = 'none';
+            
+            const tab = document.getElementById('tab-' + id);
+            if (tab) tab.remove();
+        }
+
+        function bringToFront(winElement) {
+            activeZIndex++;
+            winElement.style.zindex = activeZIndex;
+            winElement.style.zIndex = activeZIndex;
+            
+            // Update active state class on Taskbar Tabs
+            document.querySelectorAll('.taskbar-tab').forEach(t => t.classList.remove('active'));
+            const specificTab = document.getElementById('tab-' + winElement.id.replace('win-', ''));
+            if (specificTab) specificTab.classList.add('active');
+        }
+
+        // --- Standard Draggable Windows Logic ---
+        function setupDragging() {
+            document.querySelectorAll('.window').forEach(win => {
+                const header = win.querySelector('.window-header');
+                
+                win.addEventListener('mousedown', () => bringToFront(win));
+                
+                header.onmousedown = function(e) {
+                    e.preventDefault();
+                    let pos1 = 0, pos2 = 0, pos3 = e.clientX, pos4 = e.clientY;
+                    
+                    document.onmouseup = function() {
+                        document.onmouseup = null;
+                        document.onmousemove = null;
+                    };
+                    
+                    document.onmousemove = function(e) {
+                        e.preventDefault();
+                        pos1 = pos3 - e.clientX;
+                        pos2 = pos4 - e.clientY;
+                        pos3 = e.clientX;
+                        pos4 = e.clientY;
+                        win.style.top = (win.offsetTop - pos2) + "px";
+                        win.style.left = (win.offsetLeft - pos1) + "px";
+                    };
+                };
+            });
+        }
+
+        // --- System Clock Tracking ---
+        function initClock() {
+            function updateTime() {
+                const now = new Date();
+                let hrs = now.getHours();
+                let mins = now.getMinutes();
+                let secs = now.getSeconds();
+                let ampm = hrs >= 12 ? 'PM' : 'AM';
+                hrs = hrs % 12;
+                hrs = hrs ? hrs : 12; // Handle Midnight 0 hour
+                mins = mins < 10 ? '0'+mins : mins;
+                secs = secs < 10 ? '0'+secs : secs;
+
+                document.getElementById('tray-clock').innerText = `${hrs}:${mins} ${ampm}`;
+                if(document.getElementById('clock-big-time')) {
+                    document.getElementById('clock-big-time').innerText = `${hrs}:${mins}:${secs} ${ampm}`;
+                }
+            }
+            setInterval(updateTime, 1000);
+            updateTime();
+        }
+
+        // ==================== APP 2: CALCULATOR ENGINE ====================
+        let calcVal = "0";
+        function pressCalc(val) {
+            const scr = document.getElementById('calc-screen');
+            if (val === 'C') { calcVal = "0"; }
+            else if (val === '=') {
+                try { calcVal = eval(calcVal).toString(); } catch { calcVal = "Error"; }
+            } else {
+                if (calcVal === "0") calcVal = val;
+                else calcVal += val;
+            }
+            scr.innerText = calcVal;
+        }
+
+        // ==================== APP 3: PAINT MODULE ====================
+        let canvas, ctx, drawing = false;
+        function setupPaint() {
+            canvas = document.getElementById('paintCanvas');
+            ctx = canvas.getContext('2d');
+            canvas.addEventListener('mousedown', () => drawing = true);
+            canvas.addEventListener('mouseup', () => { drawing = false; ctx.beginPath(); });
+            canvas.addEventListener('mousemove', drawPaint);
+        }
+        function drawPaint(e) {
+            if (!drawing) return;
+            const rect = canvas.getBoundingClientRect();
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = document.getElementById('paint-color').value;
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+        }
+        function clearPaint() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+        // ==================== APP 4: SIMULATED BROWSER ====================
+        function navigateBrowser() {
+            const url = document.getElementById('br-url').value;
+            const vp = document.getElementById('browser-viewport');
+            vp.innerHTML = `<h3>Loading secure protocol sequence...</h3><p>Connecting mock request context outbound directly to <strong>${url}</strong>.</p><hr><p>Error 404: Internet lookup failed simulated outbound array handshake in v0.8 build.</p>`;
+        }
+
+        // ==================== APP 5: COMMAND LINE INTERFACE ====================
+        function setupTerminal() {
+            const field = document.getElementById('term-input-field');
+            field.addEventListener('keydown', function(e) {
+                if(e.key === 'Enter') {
+                    const cmd = field.value.trim().toLowerCase();
+                    const out = document.getElementById('term-out');
+                    let reply = `\n'${cmd}' parsing execution failed. Type 'help' for instructions.`;
+                    
+                    if(cmd === 'help') reply = `\nAvailable parameters:\n- ver: Print OS release builds\n- clear: Purge screen text data\n- background [color]: Alter system display hex tint`;
+                    else if(cmd === 'ver') reply = `\nKentaOS Build 2001 [Revision Kernel 0.8 Architecture]`;
+                    else if(cmd === 'clear') { out.innerHTML = ""; field.value = ""; return; }
+                    else if(cmd.startsWith('background ')) {
+                        let color = cmd.substring(11);
+                        document.body.style.backgroundColor = color;
+                        reply = `\nDesktop core wrapper background altered to: ${color}`;
+                    }
+
+                    out.innerHTML += `C:\\&gt;${field.value}<br>${reply.replace(/\n/g, '<br>')}<br><br>`;
+                    field.value = "";
+                    out.scrollTop = out.scrollHeight;
+                }
+            });
+        }
+
+        // ==================== APP 6: STOPWATCH LOGIC ====================
+        let swInterval, swTime = 0, swRunning = false;
+        function toggleStopwatch() {
+            const btn = document.getElementById('sw-btn');
+            if(!swRunning) {
+                swRunning = true; btn.innerText = "Stop";
+                swInterval = setInterval(() => {
+                    swTime += 0.05;
+                    document.getElementById('stopwatch-display').innerText = swTime.toFixed(2) + "s";
+                }, 50);
+            } else {
+                swRunning = false; btn.innerText = "Start";
+                clearInterval(swInterval);
+            }
+        }
+        function resetStopwatch() {
+            clearInterval(swInterval); swRunning = false; swTime = 0;
+            document.getElementById('sw-btn').innerText = "Start";
+            document.getElementById('stopwatch-display').innerText = "0.00s";
+        }
+
+        // ==================== APP 7: TIC-TAC-TOE SYSTEM ====================
+        let tttBoard = ["","","","","","","","",""], tttActive = true;
+        function playTTT(cellIndex) {
+            const cells = document.querySelectorAll('.ttt-cell');
+            if(tttBoard[cellIndex] !== "" || !tttActive) return;
+            
+            tttBoard[cellIndex] = "X";
+            cells[cellIndex].innerText = "X";
+            
+            if(checkTTTWin()) { alert("You Win!"); tttActive = false; return; }
+            
+            // Lazy AI sequence logic
+            let emptyIdx = tttBoard.map((val, i) => val === "" ? i : null).filter(val => val !== null);
+            if(emptyIdx.length > 0) {
+                let aiMove = emptyIdx[Math.floor(Math.random() * emptyIdx.length)];
+                tttBoard[aiMove] = "O";
+                cells[aiMove].innerText = "O";
+                if(checkTTTWin()) { alert("KentaOS Core wins!"); tttActive = false; }
+            }
+        }
+        function checkTTTWin() {
+            const winCombos = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            return winCombos.some(combo => {
+                return tttBoard[combo[0]] !== "" && tttBoard[combo[0]] === tttBoard[combo[1]] && tttBoard[combo[1]] === tttBoard[combo[2]];
+            });
+        }
+        function resetTTT() {
+            tttBoard = ["","","","","","","","",""]; tttActive = true;
+            document.querySelectorAll('.ttt-cell').forEach(c => c.innerText = "");
+        }
+
+        // ==================== APP 8: STATIC CALENDAR MATRIX GENERATION ====================
+        function setupCalendar() {
+            let container = document.getElementById('calendar-container');
+            let html = `<table class="cal-table"><tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr><tr>`;
+            // Simple calendar filler logic for October 2001 historical setup frame simulation
+            let count = 1;
+            for(let i=0; i<35; i++) {
+                if(i < 1 || count > 31) { html += `<td></td>`; }
+                else {
+                    let isToday = (count === 15) ? 'class="today"' : '';
+                    html += `<td ${isToday}>${count}</td>`;
+                    count++;
+                }
+                if((i+1) % 7 === 0) html += `</tr><tr>`;
+            }
+            html += `</tr></table><div style='text-align:center; padding:5px;'>October 2001 Archive Mode</div>`;
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
